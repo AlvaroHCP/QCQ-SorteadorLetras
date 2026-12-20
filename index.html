@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorteador de Letras</title>
+<meta name="claude:search" content="Sorteador de letras do alfabeto internacional (A a Z) para jogos de adivinhação. Sorteia letras sem repetir até o ciclo reiniciar, mostrando a palavra do alfabeto fonético internacional ao lado de cada letra. Visual em degradê azul, rosa e roxo.">
+<style>
+  :root {
+    --azul: #3b82f6;
+    --indigo: #6366f1;
+    --roxo: #8b5cf6;
+    --magenta: #d946ef;
+    --rosa: #ec4899;
+    --primaria: #8b5cf6;
+    --gradiente: linear-gradient(90deg, var(--azul), var(--roxo), var(--rosa));
+    --fundo: linear-gradient(135deg, #e6f0ff 0%, #f3e8ff 50%, #ffe4f1 100%);
+    --texto: #2e2a5a;
+    --branco: #ffffff;
+    --sombra: rgba(99, 102, 241, 0.25);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fundo) fixed;
+    color: var(--texto);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .cartao {
+    background: var(--branco);
+    width: 100%;
+    max-width: 420px;
+    padding: 32px 28px;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px var(--sombra);
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 1.6rem;
+    background: var(--gradiente);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  p.descricao {
+    margin: 0 0 24px;
+    color: #6b6890;
+    font-size: 0.95rem;
+  }
+
+  label {
+    display: block;
+    text-align: left;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    padding: 12px;
+    background: #ffffff;
+    color: var(--texto);
+    font-size: 1.1rem;
+    border: 2px solid #d6d3f5;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    outline: none;
+  }
+
+  input[type="number"]:focus { border-color: var(--roxo); }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 12px 20px;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  button:active { transform: scale(0.98); }
+
+  .btn-sortear {
+    width: 100%;
+    background: var(--gradiente);
+    color: var(--branco);
+    box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
+  }
+
+  .btn-sortear:hover { filter: brightness(1.08); }
+
+  .erro {
+    color: #d63031;
+    font-size: 0.9rem;
+    min-height: 1.2em;
+    margin: -12px 0 12px;
+    text-align: left;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 18, 40, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10;
+  }
+
+  .overlay.aberto { display: flex; }
+
+  .modal {
+    background: var(--branco);
+    width: 85vw;
+    max-width: 600px;
+    height: 85vh;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 40px var(--sombra);
+    overflow: hidden;
+  }
+
+  @media (min-width: 768px) {
+    .modal { max-width: 900px; }
+    .lista-letras { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .modal-cabecalho {
+    padding: 20px 24px 12px;
+    border-bottom: 3px solid transparent;
+    border-image: var(--gradiente) 1;
+  }
+
+  .modal-cabecalho h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    background: var(--gradiente);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .modal-corpo {
+    padding: 16px 24px;
+    overflow-y: auto;
+  }
+
+  .aviso {
+    font-size: 0.85rem;
+    color: #b7791f;
+    margin: 0 0 12px;
+  }
+
+  .lista-letras {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .lista-letras li {
+    background: linear-gradient(90deg, #e6f0ff, #f3e8ff 50%, #ffe4f1);
+    color: var(--indigo);
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    transition: filter 0.2s;
+  }
+
+  .lista-letras li:hover { filter: brightness(0.96); }
+
+  .lista-letras .letra {
+    font-size: 1.4rem;
+    font-weight: 700;
+    background: var(--gradiente);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .lista-letras .fonetica {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #6b6890;
+  }
+
+  .lista-letras li.usada {
+    background: #f1f1f3;
+    color: #9a9aa3;
+  }
+
+  .lista-letras li.usada .letra,
+  .lista-letras li.usada .fonetica {
+    -webkit-text-fill-color: #9a9aa3;
+    color: #9a9aa3;
+    text-decoration: line-through;
+  }
+
+  .modal-rodape {
+    padding: 16px 24px;
+    border-top: 1px solid #ecebf7;
+  }
+
+  .btn-fechar {
+    width: 100%;
+    background: var(--gradiente);
+    color: var(--branco);
+  }
+
+  .btn-fechar:hover { filter: brightness(1.08); }
+
+  .contador {
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: #8a87a8;
+  }
+</style>
+</head>
+<body>
+
+<main class="cartao">
+  <h1 style="margin-bottom: 30px; text-transform: uppercase;">Quartou com o Quarteto</h1>
+  <h1>Sorteador de Letras</h1>
+  <p class="descricao">Sorteie letras do alfabeto internacional para o seu jogo de adivinhação.</p>
+
+  <label for="quantidade">Quantidade de letras</label>
+  <input type="number" id="quantidade" min="1" value="5">
+  <div class="erro" id="erro"></div>
+
+  <button class="btn-sortear" id="btn-sortear">Sortear</button>
+
+  <div class="contador" id="contador"></div>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal">
+    <div class="modal-cabecalho">
+      <h2 id="titulo-modal">Letras sorteadas</h2>
+    </div>
+    <div class="modal-corpo">
+      <p class="aviso" id="aviso" hidden></p>
+      <ol class="lista-letras" id="lista"></ol>
+    </div>
+    <div class="modal-rodape">
+      <button class="btn-fechar" id="btn-fechar">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Alfabeto internacional (A a Z) com a palavra do alfabeto fonético internacional (OACI)
+  const ALFABETO = [
+    ["A", "Alfa"], ["B", "Bravo"], ["C", "Charlie"], ["D", "Delta"], ["E", "Echo"],
+    ["F", "Foxtrot"], ["G", "Golf"], ["H", "Hotel"], ["I", "Índia"], ["J", "Juliett"],
+    ["K", "Kilo"], ["L", "Lima"], ["M", "Mike"], ["N", "November"], ["O", "Oscar"],
+    ["P", "Papa"], ["Q", "Quebec"], ["R", "Romeo"], ["S", "Sierra"], ["T", "Tango"],
+    ["U", "Uniform"], ["V", "Victor"], ["W", "Whiskey"], ["X", "X-ray"], ["Y", "Yankee"],
+    ["Z", "Zulu"]
+  ];
+
+  const letrasUsadas = new Set();   // letras já sorteadas no ciclo atual
+  let totalSorteadas = 0;
+
+  const inputQuantidade = document.getElementById("quantidade");
+  const btnSortear = document.getElementById("btn-sortear");
+  const erro = document.getElementById("erro");
+  const contador = document.getElementById("contador");
+  const overlay = document.getElementById("overlay");
+  const lista = document.getElementById("lista");
+  const aviso = document.getElementById("aviso");
+  const btnFechar = document.getElementById("btn-fechar");
+
+  inputQuantidade.max = ALFABETO.length;
+  atualizarContador();
+
+  function embaralhar(array) {
+    const copia = [...array];
+    for (let i = copia.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+  }
+
+  function atualizarContador() {
+    contador.textContent = `Letras sorteadas até agora: ${totalSorteadas} · Disponíveis neste ciclo: ${ALFABETO.length - letrasUsadas.size}`;
+  }
+
+  function sortear() {
+    erro.textContent = "";
+    const quantidade = parseInt(inputQuantidade.value, 10);
+
+    if (isNaN(quantidade) || quantidade < 1) {
+      erro.textContent = "Informe um número válido (mínimo 1).";
+      return;
+    }
+    if (quantidade > ALFABETO.length) {
+      erro.textContent = `O máximo permitido é ${ALFABETO.length} letras.`;
+      return;
+    }
+
+    let disponiveis = ALFABETO.filter(([letra]) => !letrasUsadas.has(letra));
+    let reiniciou = false;
+
+    if (disponiveis.length < quantidade) {
+      // Todas as letras já foram usadas: reinicia o ciclo
+      letrasUsadas.clear();
+      disponiveis = [...ALFABETO];
+      reiniciou = true;
+    }
+
+    const sorteadas = embaralhar(disponiveis).slice(0, quantidade);
+    sorteadas.forEach(([letra]) => letrasUsadas.add(letra));
+    totalSorteadas += sorteadas.length;
+
+    exibirModal(sorteadas, reiniciou);
+    atualizarContador();
+  }
+
+  function exibirModal(letras, reiniciou) {
+    lista.innerHTML = "";
+    letras.forEach(([letra, fonetica]) => {
+      const li = document.createElement("li");
+      li.title = "Clique para marcar como utilizada";
+
+      const spanLetra = document.createElement("span");
+      spanLetra.className = "letra";
+      spanLetra.textContent = letra;
+
+      const spanFonetica = document.createElement("span");
+      spanFonetica.className = "fonetica";
+      spanFonetica.textContent = fonetica;
+
+      li.append(spanLetra, spanFonetica);
+      li.addEventListener("click", () => li.classList.toggle("usada"));
+      lista.appendChild(li);
+    });
+
+    if (reiniciou) {
+      aviso.textContent = "Todas as letras já haviam sido usadas. A lista foi reiniciada.";
+      aviso.hidden = false;
+    } else {
+      aviso.hidden = true;
+    }
+
+    overlay.classList.add("aberto");
+    btnFechar.focus();
+  }
+
+  function fecharModal() {
+    overlay.classList.remove("aberto");
+  }
+
+  btnSortear.addEventListener("click", sortear);
+  btnFechar.addEventListener("click", fecharModal);
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) fecharModal();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && overlay.classList.contains("aberto")) fecharModal();
+  });
+  inputQuantidade.addEventListener("keydown", e => {
+    if (e.key === "Enter") sortear();
+  });
+</script>
+
+</body>
+</html>
